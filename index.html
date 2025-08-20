@@ -3,12 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Hamilton Plumbing - Service Triage</title>
-    
-    <!-- Google Places API -->
-    <script src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY&libraries=places"></script>
     
     <style>
         * {
@@ -551,9 +548,10 @@
             
             <div class="form-group">
                 <label class="form-label">Property Address</label>
-                <input type="text" id="propertyAddress" class="form-input" placeholder="Start typing address (Charlottesville area)...">
+                <input type="text" id="propertyAddress" class="form-input" placeholder="Enter address in Charlottesville area..." list="addressSuggestions">
+                <datalist id="addressSuggestions"></datalist>
                 <div style="margin-top: 8px; font-size: 0.8em; color: #707070;">
-                    📍 Auto-complete enabled for addresses within 50 miles of Charlottesville, VA
+                    📍 Service area: 50 miles around Charlottesville, VA
                 </div>
             </div>
             
@@ -592,7 +590,69 @@
         let currentUser = {};
         let selectedPriority = 'green';
         let showingTrash = false;
-        let autocomplete;
+
+        // Common Charlottesville area addresses for autocomplete
+        const localAddresses = [
+            // Charlottesville
+            'Main St, Charlottesville, VA',
+            'University Ave, Charlottesville, VA',
+            'Barracks Rd, Charlottesville, VA',
+            'Preston Ave, Charlottesville, VA',
+            'Rugby Rd, Charlottesville, VA',
+            'Jefferson Park Ave, Charlottesville, VA',
+            'Rose Hill Dr, Charlottesville, VA',
+            'Emmet St, Charlottesville, VA',
+            'Rio Rd, Charlottesville, VA',
+            '5th St, Charlottesville, VA',
+            'Hydraulic Rd, Charlottesville, VA',
+            'Seminole Trail, Charlottesville, VA',
+            // Albemarle County
+            'Berkmar Dr, Charlottesville, VA',
+            'Commonwealth Dr, Charlottesville, VA',
+            'Hillsdale Dr, Charlottesville, VA',
+            'Greenbrier Dr, Charlottesville, VA',
+            'Whitewood Rd, Charlottesville, VA',
+            'Four Seasons Dr, Charlottesville, VA',
+            // Crozet
+            'Crozet Ave, Crozet, VA',
+            'Three Notched Rd, Crozet, VA',
+            'Tabor St, Crozet, VA',
+            'Jarman's Gap Rd, Crozet, VA',
+            // Scottsville
+            'Valley St, Scottsville, VA',
+            'Main St, Scottsville, VA',
+            'Hardware St, Scottsville, VA',
+            // Ruckersville
+            'Spotswood Trail, Ruckersville, VA',
+            'Madison Rd, Ruckersville, VA',
+            // Stanardsville
+            'Main St, Stanardsville, VA',
+            'Madison Rd, Stanardsville, VA',
+            // Orange
+            'Main St, Orange, VA',
+            'Madison Rd, Orange, VA',
+            // Louisa
+            'Main St, Louisa, VA',
+            'Courthouse Rd, Louisa, VA',
+            // Gordonsville
+            'Main St, Gordonsville, VA',
+            'Gordon Ave, Gordonsville, VA',
+            // Earlysville
+            'Earlysville Rd, Earlysville, VA',
+            'Reas Ford Rd, Earlysville, VA',
+            // Ivy
+            'Old Ivy Rd, Ivy, VA',
+            'Dick Woods Rd, Ivy, VA',
+            // Free Union
+            'Free Union Rd, Free Union, VA',
+            'Browns Gap Turnpike, Free Union, VA',
+            // Keswick
+            'Hunt Country Ln, Keswick, VA',
+            'Keswick Rd, Keswick, VA',
+            // Barboursville
+            'Barboursville Rd, Barboursville, VA',
+            'Governor Barbour St, Barboursville, VA'
+        ];
 
         window.onload = function() {
             const savedUser = localStorage.getItem('hamiltonUser');
@@ -611,48 +671,55 @@
                 loadRequests();
             }
             
-            // Initialize Google Places Autocomplete
-            initAutocomplete();
+            // Setup address autocomplete
+            setupAddressAutocomplete();
         };
 
-        function initAutocomplete() {
-            // Wait for Google Maps to load
-            if (typeof google !== 'undefined' && google.maps && google.maps.places) {
-                const input = document.getElementById('propertyAddress');
+        function setupAddressAutocomplete() {
+            const input = document.getElementById('propertyAddress');
+            const datalist = document.getElementById('addressSuggestions');
+            
+            // Add input listener for filtering suggestions
+            input.addEventListener('input', function() {
+                const value = this.value.toLowerCase();
+                datalist.innerHTML = '';
                 
-                // Charlottesville, VA coordinates
-                const charlottesville = new google.maps.LatLng(38.0293, -78.4767);
-                
-                // Create autocomplete with restrictions
-                autocomplete = new google.maps.places.Autocomplete(input, {
-                    // Restrict to 50 mile radius (approximately 80,000 meters)
-                    location: charlottesville,
-                    radius: 80467, // 50 miles in meters
-                    strictBounds: true,
-                    // Only return addresses
-                    types: ['address'],
-                    // Restrict to US
-                    componentRestrictions: { country: 'us' }
-                });
-                
-                // Bias results toward Charlottesville area
-                const circle = new google.maps.Circle({
-                    center: charlottesville,
-                    radius: 80467
-                });
-                autocomplete.setBounds(circle.getBounds());
-                
-                // Optional: Listen for place selection
-                autocomplete.addListener('place_changed', function() {
-                    const place = autocomplete.getPlace();
-                    if (place.formatted_address) {
-                        document.getElementById('propertyAddress').value = place.formatted_address;
+                if (value.length > 2) {
+                    const filtered = localAddresses.filter(addr => 
+                        addr.toLowerCase().includes(value)
+                    );
+                    
+                    // Add house numbers if user is typing numbers
+                    if (/^\d/.test(value)) {
+                        filtered.forEach(street => {
+                            const option = document.createElement('option');
+                            option.value = value.split(' ')[0] + ' ' + street;
+                            datalist.appendChild(option);
+                        });
+                    } else {
+                        // Show street suggestions
+                        filtered.slice(0, 10).forEach(addr => {
+                            const option = document.createElement('option');
+                            option.value = addr;
+                            datalist.appendChild(option);
+                        });
                     }
-                });
-            } else {
-                // If Google Maps hasn't loaded yet, try again in a moment
-                setTimeout(initAutocomplete, 500);
-            }
+                }
+            });
+            
+            // Also listen for common patterns
+            input.addEventListener('keyup', function() {
+                const value = this.value;
+                // If user types a number followed by space, suggest streets
+                if (/^\d+\s$/.test(value)) {
+                    datalist.innerHTML = '';
+                    localAddresses.slice(0, 10).forEach(street => {
+                        const option = document.createElement('option');
+                        option.value = value + street;
+                        datalist.appendChild(option);
+                    });
+                }
+            });
         }
 
         function switchAccount() {
@@ -752,6 +819,7 @@
                 emptyState.classList.add('hidden');
                 listContainer.innerHTML = requestsToShow.map(req => {
                     const canClear = req.completed && currentUser.company === 'Hamilton Plumbing';
+                    const safeAddress = req.address.replace(/'/g, "\\'");
                     return '<div class="request-card ' + (req.completed ? 'completed' : '') + ' ' + (req.trashed ? 'trashed' : '') + '">' +
                         '<div class="priority-indicator priority-' + req.priority + '"></div>' +
                         '<div class="request-address">' + req.address + '</div>' +
@@ -764,7 +832,7 @@
                         (!req.trashed ? 
                             '<button class="action-btn done-btn ' + (req.completed ? 'checked' : '') + '" onclick="toggleComplete(' + req.id + ')">' +
                             '✓ ' + (req.completed ? 'Done' : 'Mark Done') + '</button>' +
-                            '<button class="action-btn" onclick="openMap(\'' + req.address.replace(/'/g, "\\'") + '\')">📍 Map</button>' +
+                            '<button class="action-btn" onclick="openMap(\'' + safeAddress + '\')">📍 Map</button>' +
                             (canClear ? '<button class="action-btn" onclick="clearRequest(' + req.id + ')" style="color: #ff6666;">🗑️ Clear</button>' : '')
                         : 
                             '<button class="action-btn" onclick="restoreRequest(' + req.id + ')" style="color: #4a7c59;">♻️ Restore</button>' +
