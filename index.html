@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Hamilton Plumbing - Service Triage</title>
+    
+    <!-- Google Places API -->
+    <script src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY&libraries=places"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: 'Raleway', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a1a;
+            min-height: 100vh;
+            color: #e0e0e0;
+            line-height: 1.6;
+            padding-bottom: 80px;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #2a2a2a 0%, #333333 100%);
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.03), transparent);
+            animation: shimmer 8s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { left: -100%; }
+            50% { left: 100%; }
+            100% { left: 100%; }
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .logo {
+            font-size: 1.2em;
+            font-weight: 200;
+            letter-spacing: 2px;
+            color: #ffffff;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .phone {
+            color: #b0b0b0;
+            font-size: 0.9em;
+            letter-spacing: 1px;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+        
+        .phone:hover {
+            color: #ffffff;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.3);
+        }
+        
+        .main-container {
+            margin-top: 80px;
+            padding: 20px;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        .setup-card, .control-panel, .request-card, .add-form {
+            background: linear-gradient(135deg, #2a2a2a, #303030);
+            padding: 30px 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            position: relative;
+            overflow: hidden;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .setup-card::after, .control-panel::after, .request-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+            color: #b0b0b0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            color: #ffffff;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+        
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: rgba(255, 255, 255, 0.3);
+            background: rgba(0, 0, 0, 0.5);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+        }
+        
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #4a7c59, #5a8c69);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            font-weight: 300;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(74, 124, 89, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .btn:active::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(74, 124, 89, 0.4);
+        }
+        
+        .btn-switch {
+            padding: 8px 15px;
+            font-size: 0.85em;
+            display: none;
+            width: auto;
+        }
+        
+        .company-selector {
+            margin-bottom: 20px;
+        }
+        
+        .request-card {
+            transition: all 0.3s ease;
+            position: relative;
+            padding-left: 50px;
+        }
+        
+        .request-card.editing {
+            background: linear-gradient(135deg, #2d2d2d, #363636);
+            box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6);
+        }
+        
+        .request-card:hover {
+            box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6);
+            background: linear-gradient(135deg, #2d2d2d, #333333);
+        }
+        
+        .priority-indicator {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        .priority-red {
+            background: #ff4444;
+            box-shadow: 0 0 20px rgba(255, 68, 68, 0.5);
+        }
+        
+        .priority-yellow {
+            background: #ffaa00;
+            box-shadow: 0 0 20px rgba(255, 170, 0, 0.5);
+        }
+        
+        .priority-green {
+            background: #44ff44;
+            box-shadow: 0 0 20px rgba(68, 255, 68, 0.5);
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                transform: translateY(-50%) scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: translateY(-50%) scale(1.1);
+                opacity: 0.8;
+            }
+        }
+        
+        .request-address {
+            font-size: 1.1em;
+            color: #ffffff;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .distance-badge {
+            font-size: 0.75em;
+            padding: 3px 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: #909090;
+        }
+        
+        .request-issue {
+            color: #b0b0b0;
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+        
+        .request-meta {
+            font-size: 0.85em;
+            color: #707070;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .request-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .action-btn {
+            flex: 1;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            color: #b0b0b0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            border: none;
+            font-family: inherit;
+        }
+        
+        .action-btn:hover {
+            background: rgba(0, 0, 0, 0.5);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        .action-btn.done-btn {
+            background: linear-gradient(135deg, #4a7c59, #5a8c69);
+            color: white;
+            border: none;
+        }
+        
+        .action-btn.done-btn:hover {
+            box-shadow: 0 4px 15px rgba(74, 124, 89, 0.3);
+        }
+        
+        .action-btn.done-btn.checked {
+            background: rgba(74, 124, 89, 0.3);
+            text-decoration: line-through;
+        }
+        
+        .completed {
+            opacity: 0.5;
+        }
+        
+        .completed .request-address,
+        .completed .request-issue {
+            text-decoration: line-through;
+        }
+        
+        .trash-toggle {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .trash-toggle:hover {
+            background: rgba(0, 0, 0, 0.5);
+        }
+        
+        .trash-count {
+            background: rgba(255, 100, 100, 0.2);
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            color: #ff6666;
+        }
+        
+        .request-card.trashed {
+            opacity: 0.4;
+            background: linear-gradient(135deg, #3a2a2a, #4a3030);
+        }
+        
+        .fab {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #4a7c59, #5a8c69);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            box-shadow: 0 6px 20px rgba(74, 124, 89, 0.4);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 90;
+            border: none;
+        }
+        
+        .fab:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 30px rgba(74, 124, 89, 0.6);
+        }
+        
+        .fab:active {
+            transform: scale(0.95);
+        }
+        
+        .priority-selector {
+            display: flex;
+            gap: 10px;
+            justify-content: space-between;
+        }
+        
+        .priority-option {
+            flex: 1;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        
+        .priority-option:hover {
+            transform: translateY(-2px);
+        }
+        
+        .priority-option.selected {
+            border-color: rgba(255, 255, 255, 0.3);
+            background: rgba(0, 0, 0, 0.5);
+        }
+        
+        .priority-option.red.selected { border-color: rgba(255, 68, 68, 0.5); }
+        .priority-option.yellow.selected { border-color: rgba(255, 170, 0, 0.5); }
+        .priority-option.green.selected { border-color: rgba(68, 255, 68, 0.5); }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #707070;
+            font-style: italic;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #909090;
+        }
+        
+        @media (max-width: 600px) {
+            .header-content {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .main-container {
+                padding: 15px;
+            }
+            
+            .request-card {
+                padding-left: 40px;
+            }
+            
+            .priority-indicator {
+                left: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="logo">HAMILTON PLUMBING</div>
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <a href="tel:4342428989" class="phone">(434) 242-8989</a>
+                <button id="switchAccount" class="btn btn-switch" onclick="switchAccount()">Switch Account</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <!-- Setup Screen -->
+        <div id="setupScreen" class="setup-card">
+            <h2 style="font-weight: 300; letter-spacing: 2px; margin-bottom: 30px; text-align: center; color: #ffffff;">SERVICE TRIAGE SYSTEM</h2>
+            
+            <div class="form-group">
+                <label class="form-label">Management Company Name</label>
+                <input type="text" id="companyName" class="form-input" placeholder="Enter your management company name">
+                <div style="margin-top: 10px; padding: 10px; background: rgba(74, 124, 89, 0.1); border-radius: 6px; font-size: 0.85em; color: #b0b0b0;">
+                    💡 Tip: Use "Hamilton Plumbing" to access admin mode, or enter your property management company name
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Property Manager</label>
+                <input type="text" id="userName" class="form-input" placeholder="Enter property manager name">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Cell Number</label>
+                <input type="tel" id="userPhone" class="form-input" placeholder="(XXX) XXX-XXXX">
+            </div>
+            
+            <button onclick="saveSetup()" class="btn">Start Using App</button>
+        </div>
+
+        <!-- Main App -->
+        <div id="mainApp" class="hidden">
+            <!-- Admin Controls (Hamilton only) -->
+            <div id="adminControls" class="control-panel hidden">
+                <div class="form-group company-selector">
+                    <label class="form-label">Select Company</label>
+                    <select id="companySelector" class="form-select" onchange="loadRequests()">
+                        <option value="all">All Companies</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Trash Toggle -->
+            <div id="trashToggle" class="trash-toggle hidden" onclick="toggleTrashView()">
+                <span>🗑️ View Trash Bin</span>
+                <span class="trash-count" id="trashCount">0 items</span>
+            </div>
+
+            <!-- Requests List -->
+            <div id="requestsList"></div>
+            
+            <div id="emptyState" class="empty-state hidden">
+                No service requests yet. Tap the + button to add one.
+            </div>
+        </div>
+
+        <!-- Add Request Form -->
+        <div id="addRequestForm" class="add-form hidden">
+            <h3 style="font-weight: 300; margin-bottom: 25px; color: #ffffff;">Add Service Request</h3>
+            
+            <div class="form-group">
+                <label class="form-label">Property Address</label>
+                <input type="text" id="propertyAddress" class="form-input" placeholder="Start typing address (Charlottesville area)...">
+                <div style="margin-top: 8px; font-size: 0.8em; color: #707070;">
+                    📍 Auto-complete enabled for addresses within 50 miles of Charlottesville, VA
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Issue Description</label>
+                <textarea id="issueDescription" class="form-textarea" rows="3" placeholder="Describe the issue..."></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Priority</label>
+                <div class="priority-selector">
+                    <div class="priority-option red" onclick="selectPriority('red', this)">
+                        <div style="color: #ff4444;">Emergency</div>
+                        <small style="font-size: 0.8em; color: #909090;">24hr</small>
+                    </div>
+                    <div class="priority-option yellow" onclick="selectPriority('yellow', this)">
+                        <div style="color: #ffaa00;">Urgent</div>
+                        <small style="font-size: 0.8em; color: #909090;">2-3 days</small>
+                    </div>
+                    <div class="priority-option green selected" onclick="selectPriority('green', this)">
+                        <div style="color: #44ff44;">Routine</div>
+                        <small style="font-size: 0.8em; color: #909090;">This week</small>
+                    </div>
+                </div>
+            </div>
+            
+            <button onclick="submitRequest()" class="btn">Submit Request</button>
+            <button onclick="cancelAdd()" class="btn" style="margin-top: 10px; background: linear-gradient(135deg, #3a3a3a, #4a4a4a);">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Floating Action Button -->
+    <button id="fab" class="fab hidden" onclick="showAddForm()">+</button>
+
+    <script>
+        let currentUser = {};
+        let selectedPriority = 'green';
+        let showingTrash = false;
+        let autocomplete;
+
+        window.onload = function() {
+            const savedUser = localStorage.getItem('hamiltonUser');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                document.getElementById('setupScreen').classList.add('hidden');
+                document.getElementById('mainApp').classList.remove('hidden');
+                document.getElementById('fab').classList.remove('hidden');
+                document.getElementById('switchAccount').style.display = 'inline-block';
+                
+                if (currentUser.company === 'Hamilton Plumbing') {
+                    document.getElementById('adminControls').classList.remove('hidden');
+                    loadCompanies();
+                }
+                
+                loadRequests();
+            }
+            
+            // Initialize Google Places Autocomplete
+            initAutocomplete();
+        };
+
+        function initAutocomplete() {
+            // Wait for Google Maps to load
+            if (typeof google !== 'undefined' && google.maps && google.maps.places) {
+                const input = document.getElementById('propertyAddress');
+                
+                // Charlottesville, VA coordinates
+                const charlottesville = new google.maps.LatLng(38.0293, -78.4767);
+                
+                // Create autocomplete with restrictions
+                autocomplete = new google.maps.places.Autocomplete(input, {
+                    // Restrict to 50 mile radius (approximately 80,000 meters)
+                    location: charlottesville,
+                    radius: 80467, // 50 miles in meters
+                    strictBounds: true,
+                    // Only return addresses
+                    types: ['address'],
+                    // Restrict to US
+                    componentRestrictions: { country: 'us' }
+                });
+                
+                // Bias results toward Charlottesville area
+                const circle = new google.maps.Circle({
+                    center: charlottesville,
+                    radius: 80467
+                });
+                autocomplete.setBounds(circle.getBounds());
+                
+                // Optional: Listen for place selection
+                autocomplete.addListener('place_changed', function() {
+                    const place = autocomplete.getPlace();
+                    if (place.formatted_address) {
+                        document.getElementById('propertyAddress').value = place.formatted_address;
+                    }
+                });
+            } else {
+                // If Google Maps hasn't loaded yet, try again in a moment
+                setTimeout(initAutocomplete, 500);
+            }
+        }
+
+        function switchAccount() {
+            if (confirm('Switch to a different account?')) {
+                localStorage.removeItem('hamiltonUser');
+                location.reload();
+            }
+        }
+
+        function saveSetup() {
+            const company = document.getElementById('companyName').value.trim();
+            const name = document.getElementById('userName').value.trim();
+            const phone = document.getElementById('userPhone').value.trim();
+            
+            if (!company || !name || !phone) {
+                alert('Please fill in all fields');
+                return;
+            }
+            
+            currentUser = { company: company, name: name, phone: phone };
+            localStorage.setItem('hamiltonUser', JSON.stringify(currentUser));
+            
+            document.getElementById('setupScreen').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            document.getElementById('fab').classList.remove('hidden');
+            document.getElementById('switchAccount').style.display = 'inline-block';
+            
+            if (company === 'Hamilton Plumbing') {
+                document.getElementById('adminControls').classList.remove('hidden');
+                loadCompanies();
+            }
+            
+            loadRequests();
+        }
+
+        function loadCompanies() {
+            const requests = JSON.parse(localStorage.getItem('serviceRequests') || '[]');
+            const companies = [...new Set(requests.map(r => r.company))];
+            const selector = document.getElementById('companySelector');
+            
+            selector.innerHTML = '<option value="all">All Companies</option>';
+            companies.forEach(company => {
+                const count = requests.filter(r => r.company === company && !r.completed).length;
+                const option = document.createElement('option');
+                option.value = company;
+                option.textContent = company + ' (' + count + ' active)';
+                selector.appendChild(option);
+            });
+        }
+
+        function loadRequests() {
+            const requests = JSON.parse(localStorage.getItem('serviceRequests') || '[]');
+            const listContainer = document.getElementById('requestsList');
+            const emptyState = document.getElementById('emptyState');
+            const trashToggle = document.getElementById('trashToggle');
+            
+            let filteredRequests = requests;
+            
+            if (currentUser.company !== 'Hamilton Plumbing') {
+                filteredRequests = requests.filter(r => r.company === currentUser.company);
+            } else {
+                const selector = document.getElementById('companySelector');
+                const selectedCompany = selector ? selector.value : 'all';
+                if (selectedCompany && selectedCompany !== 'all') {
+                    filteredRequests = requests.filter(r => r.company === selectedCompany);
+                }
+            }
+            
+            const trashedCount = filteredRequests.filter(r => r.trashed).length;
+            const activeRequests = filteredRequests.filter(r => !r.trashed);
+            const trashedRequests = filteredRequests.filter(r => r.trashed);
+            
+            if (trashedCount > 0) {
+                trashToggle.classList.remove('hidden');
+                if (showingTrash) {
+                    trashToggle.innerHTML = '<span>📋 View Active Requests</span><span class="trash-count">' + activeRequests.length + ' active</span>';
+                } else {
+                    trashToggle.innerHTML = '<span>🗑️ View Trash Bin</span><span class="trash-count">' + trashedCount + ' items</span>';
+                }
+            } else {
+                trashToggle.classList.add('hidden');
+            }
+            
+            const requestsToShow = showingTrash ? trashedRequests : activeRequests;
+            
+            requestsToShow.sort((a, b) => {
+                if (a.completed !== b.completed) return a.completed ? 1 : -1;
+                const priorityOrder = { red: 0, yellow: 1, green: 2 };
+                return priorityOrder[a.priority] - priorityOrder[b.priority];
+            });
+            
+            if (requestsToShow.length === 0) {
+                listContainer.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                emptyState.textContent = showingTrash ? 'Trash bin is empty.' : 'No service requests yet. Tap the + button to add one.';
+            } else {
+                emptyState.classList.add('hidden');
+                listContainer.innerHTML = requestsToShow.map(req => {
+                    const canClear = req.completed && currentUser.company === 'Hamilton Plumbing';
+                    return '<div class="request-card ' + (req.completed ? 'completed' : '') + ' ' + (req.trashed ? 'trashed' : '') + '">' +
+                        '<div class="priority-indicator priority-' + req.priority + '"></div>' +
+                        '<div class="request-address">' + req.address + '</div>' +
+                        '<div class="request-issue">' + req.issue + '</div>' +
+                        '<div class="request-meta">' +
+                        '<span>Added by ' + req.addedBy + ' • ' + formatDate(req.timestamp) + '</span>' +
+                        (req.completed ? '<span style="color: #4a7c59;">✓ Fixed</span>' : '') +
+                        '</div>' +
+                        '<div class="request-actions">' +
+                        (!req.trashed ? 
+                            '<button class="action-btn done-btn ' + (req.completed ? 'checked' : '') + '" onclick="toggleComplete(' + req.id + ')">' +
+                            '✓ ' + (req.completed ? 'Done' : 'Mark Done') + '</button>' +
+                            '<button class="action-btn" onclick="openMap(\'' + req.address.replace(/'/g, "\\'") + '\')">📍 Map</button>' +
+                            (canClear ? '<button class="action-btn" onclick="clearRequest(' + req.id + ')" style="color: #ff6666;">🗑️ Clear</button>' : '')
+                        : 
+                            '<button class="action-btn" onclick="restoreRequest(' + req.id + ')" style="color: #4a7c59;">♻️ Restore</button>' +
+                            (currentUser.company === 'Hamilton Plumbing' ? '<button class="action-btn" onclick="deleteForever(' + req.id + ')" style="color: #ff6666;">❌ Delete</button>' : '')
+                        ) +
+                        '</div></div>';
+                }).join('');
+            }
+        }
+
+        function toggleComplete(id) {
+            const requests = JSON.parse(localStorage.getItem('serviceRequests') || '[]');
+            const request = requests.find(r => r.id === id);
+            if (request) {
+                request.completed = !request.completed;
+                if (request.completed) {
+                    request.completedAt = new Date().toISOString();
+                }
+                localStorage.setItem('serviceRequests', JSON.stringify(requests));
+                loadRequests();
+            }
+        }
+
+        function clearRequest(id) {
+            if (confirm('Move to trash?')) {
+                const requests = JSON.parse(localStorage.getItem('serviceRequests') || '[]');
+                const request = requests.find(r => r.id === id);
+                if (request) {
+                    request.trashed = true;
+                    request.trashedAt = new Date().toISOString();
+                    localStorage.setItem('serviceRequests', JSON.stringify(requests));
+                    loadRequests();
+                }
+            }
+        }
+
+        function restoreRequest(id) {
+            const requests = JSON.parse(localStorage.getItem('serviceRequests') || '[]');
+            const request = requests.find(r => r.id === id);
+            if (request) {
+                delete request.trashed;
+                localStorage.setItem('serviceRequests', JSON.stringify(requests));
+                loadRequests();
+            }
+        }
+
+        function deleteForever(id) {
+            if (confirm('Delete permanently?')) {
+                const requests = JSON.parse(localStorage.getItem('serviceRequests') || '[]');
+                const filtered = requests.filter(r => r.id !== id);
+                localStorage.setItem('serviceRequests', JSON.stringify(filtered));
+                loadRequests();
+            }
+        }
+
+        function toggleTrashView() {
+            showingTrash = !showingTrash;
+            loadRequests();
+        }
+
+        function openMap(address) {
+            window.open('https://maps.google.com?q=' + encodeURIComponent(address), '_blank');
+        }
+
+        function showAddForm() {
+            document.getElementById('addRequestForm').classList.remove('hidden');
+            document.getElementById('fab').classList.add('hidden');
+        }
+
+        function selectPriority(priority, element) {
+            selectedPriority = priority;
+            document.querySelectorAll('.priority-option').forEach(opt => opt.classList.remove('selected'));
+            element.classList.add('selected');
+        }
+
+        function submitRequest() {
+            const address = document.getElementById('propertyAddress').value.trim();
+            const issue = document.getElementById('issueDescription').value.trim();
+            
+            if (!address || !issue) {
+                alert('Please fill in all fields');
+                return;
+            }
+            
+            const requests = JSON.parse(localStorage.getItem('serviceRequests') || '[]');
+            requests.push({
+                id: Date.now(),
+                company: currentUser.company,
+                address: address,
+                issue: issue,
+                priority: selectedPriority,
+                addedBy: currentUser.name,
+                timestamp: new Date().toISOString(),
+                completed: false
+            });
+            
+            localStorage.setItem('serviceRequests', JSON.stringify(requests));
+            
+            document.getElementById('propertyAddress').value = '';
+            document.getElementById('issueDescription').value = '';
+            selectedPriority = 'green';
+            
+            cancelAdd();
+            loadRequests();
+        }
+
+        function cancelAdd() {
+            document.getElementById('addRequestForm').classList.add('hidden');
+            document.getElementById('fab').classList.remove('hidden');
+        }
+
+        function formatDate(timestamp) {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diff = now - date;
+            const hours = Math.floor(diff / 3600000);
+            
+            if (hours < 1) return 'Just now';
+            if (hours < 24) return hours + 'h ago';
+            if (hours < 48) return 'Yesterday';
+            return date.toLocaleDateString();
+        }
+    </script>
+</body>
+</html>
